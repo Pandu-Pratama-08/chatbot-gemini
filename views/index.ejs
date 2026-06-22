@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simple AI Chatbot</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <div class="chat-container">
+        <div class="chat-header">
+            <h2>AI Chatbot Assistant</h2>
+            <span class="status">Online</span>
+        </div>
+        
+        <div class="chat-box" id="chatBox">
+            <div class="message bot-message">
+                Halo! Ada yang bisa saya bantu hari ini?
+            </div>
+        </div>
+
+        <form class="chat-input-area" id="chatForm">
+            <input type="text" id="userInput" placeholder="Ketik pesan Anda di sini..." required autocomplete="off">
+            <button type="submit">Kirim</button>
+        </form>
+    </div>
+
+    <script>
+        const chatForm = document.getElementById('chatForm');
+        const userInput = document.getElementById('userInput');
+        const chatBox = document.getElementById('chatBox');
+
+        chatForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const message = userInput.value.trim();
+            if (!message) return;
+
+            // Append pesan user ke chatbox
+            appendMessage(message, 'user-message');
+            userInput.value = '';
+
+            // Tampilkan animasi loading/typing
+            const loadingId = appendMessage('Sedang berpikir...', 'bot-message loading');
+
+            try {
+                const response = await fetch('/api/chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ message })
+                });
+
+                const data = await response.json();
+                
+                // Hapus pesan loading
+                document.getElementById(loadingId).remove();
+
+                if (data.reply) {
+                    appendMessage(data.reply, 'bot-message');
+                } else {
+                    appendMessage('Maaf, terjadi kesalahan.', 'bot-message');
+                }
+            } catch (error) {
+                document.getElementById(loadingId).remove();
+                appendMessage('Gagal terhubung ke server.', 'bot-message');
+            }
+        });
+
+        function appendMessage(text, className) {
+            const id = 'msg-' + Date.now();
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${className}`;
+            messageDiv.id = id;
+            messageDiv.innerText = text;
+            chatBox.appendChild(messageDiv);
+            chatBox.scrollTop = chatBox.scrollHeight;
+            return id;
+        }
+    </script>
+</body>
+</html>
